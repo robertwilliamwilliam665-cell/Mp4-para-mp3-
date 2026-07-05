@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultra Converter AI v8 Industrial Pro Max</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background: radial-gradient(circle at top,#020617,#000);
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.app{
+  width:92%;
+  max-width:600px;
+  background:rgba(255,255,255,0.06);
+  backdrop-filter:blur(20px);
+  border-radius:22px;
+  padding:18px;
+  border:1px solid rgba(255,255,255,0.1);
+}
+
+h1{
+  text-align:center;
+  font-size:18px;
+  color:#22c55e;
+}
+
+.clock{
+  text-align:center;
+  color:#38bdf8;
+  font-weight:bold;
+}
+
+.ai{
+  text-align:center;
+  font-size:12px;
+  color:#a78bfa;
+  margin:8px 0;
+}
+
+.drop{
+  border:2px dashed #38bdf8;
+  padding:14px;
+  border-radius:14px;
+  text-align:center;
+  cursor:pointer;
+  color:#9ca3af;
+  margin-top:10px;
+}
+
+select,button{
+  width:100%;
+  margin-top:10px;
+  padding:12px;
+  border-radius:10px;
+  border:none;
+  color:white;
+  background:#0f172a;
+}
+
+button{
+  background:linear-gradient(90deg,#22c55e,#06b6d4,#6366f1);
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.progress{
+  height:8px;
+  background:#1f2937;
+  border-radius:10px;
+  margin-top:10px;
+  overflow:hidden;
+}
+
+.bar{
+  height:100%;
+  width:0%;
+  background:#22c55e;
+  transition:0.2s;
+}
+
+.tools{
+  display:flex;
+  gap:8px;
+  margin-top:10px;
+}
+
+.tools button{
+  flex:1;
+  font-size:12px;
+}
+
+.history{
+  margin-top:12px;
+  max-height:160px;
+  overflow:auto;
+  background:rgba(0,0,0,0.35);
+  border-radius:12px;
+  padding:8px;
+  font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<h1>⚡ Ultra Converter AI v8 INDUSTRIAL PRO MAX</h1>
+
+<div class="clock" id="clock"></div>
+<div class="ai" id="ai">🧠 IA: aguardando arquivos...</div>
+
+<div class="drop" id="drop">
+📁 Clique ou arraste arquivos MP4
+<input type="file" id="file" accept="video/mp4" multiple hidden>
+</div>
+
+<div class="tools">
+<button onclick="selectFolder()">📁 Escolher Pasta</button>
+<button onclick="clearHistory()">🗑️ Limpar Histórico</button>
+</div>
+
+<select id="bitrate">
+  <option value="128k">128 kbps</option>
+  <option value="192k">192 kbps</option>
+  <option value="256k">256 kbps</option>
+  <option value="320k">320 kbps</option>
+</select>
+
+<select id="channel">
+  <option value="2">Estéreo</option>
+  <option value="1">Mono</option>
+</select>
+
+<button onclick="convert()">🚀 Converter Industrial</button>
+
+<div class="progress"><div class="bar" id="bar"></div></div>
+
+<div class="history" id="history"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/ffmpeg.min.js"></script>
+
+<script>
+const { createFFmpeg, fetchFile } = FFmpeg;
+const ffmpeg = createFFmpeg({ log:false });
+
+let fileInput=document.getElementById("file");
+let drop=document.getElementById("drop");
+let ai=document.getElementById("ai");
+let history=document.getElementById("history");
+
+let queue=[];
+let folderHandle=null;
+
+// CLOCK
+setInterval(()=>{
+  document.getElementById("clock").innerText=
+  new Date().toLocaleTimeString();
+},1000);
+
+// DROP
+drop.onclick=()=>fileInput.click();
+
+drop.ondragover=e=>{
+  e.preventDefault();
+  drop.style.borderColor="#22c55e";
+};
+
+drop.ondragleave=()=>drop.style.borderColor="#38bdf8";
+
+drop.ondrop=e=>{
+  e.preventDefault();
+  handleFiles(e.dataTransfer.files);
+};
+
+fileInput.onchange=()=>handleFiles(fileInput.files);
+
+function handleFiles(files){
+  queue=[...files];
+  aiAnalyze();
+}
+
+// 🧠 IA
+function aiAnalyze(){
+  let avg = queue.reduce((a,f)=>a+f.size,0)/queue.length/1024/1024;
+
+  let msg =
+    avg>100?"320k Ultra Industrial AI":
+    avg>50?"256k Balanceado AI":
+    avg>20?"192k Compacto AI":
+    "128k Econômico AI";
+
+  ai.innerText=`🧠 IA: ${queue.length} arquivo(s) → ${msg}`;
+}
+
+// 📁 escolher pasta (Chrome/Android suportado)
+async function selectFolder(){
+  try{
+    folderHandle = await window.showDirectoryPicker();
+    ai.innerText="🧠 IA: pasta selecionada ✔";
+  }catch(e){
+    alert("Seu navegador não suporta escolha de pasta. Usando downloads normais.");
+  }
+}
+
+// LOAD FFmpeg
+async function loadFFmpeg(){
+  ai.innerText="🧠 IA: carregando motor industrial...";
+  if(!ffmpeg.isLoaded()) await ffmpeg.load();
+}
+
+// 🚀 CONVERT
+async function convert(){
+  if(queue.length===0){
+    alert("Selecione arquivos");
+    return;
+  }
+
+  await loadFFmpeg();
+
+  let bitrate=document.getElementById("bitrate").value;
+  let channel=document.getElementById("channel").value;
+
+  for(let i=0;i<queue.length;i++){
+    let file=queue[i];
+
+    ai.innerText=`🧠 IA: processando ${i+1}/${queue.length}`;
+    progress((i/queue.length)*100);
+
+    ffmpeg.FS("writeFile","in.mp4",await fetchFile(file));
+
+    await ffmpeg.run(
+      "-i","in.mp4",
+      "-b:a",bitrate,
+      "-ac",channel,
+      "out.mp3"
+    );
+
+    const data=ffmpeg.FS("readFile","out.mp3");
+    let blob=new Blob([data.buffer],{type:"audio/mp3"});
+
+    let name=file.name.replace(".mp4",".mp3");
+
+    await saveFile(blob,name);
+
+    addHistory(name,blob);
+  }
+
+  progress(100);
+  ai.innerText="🧠 IA: industrial finalizado ✔";
+  setTimeout(()=>progress(0),800);
+}
+
+// 💾 salvar arquivo
+async function saveFile(blob,name){
+  if(folderHandle){
+    const fileHandle = await folderHandle.getFileHandle(name,{create:true});
+    const writable = await fileHandle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+  }else{
+    let url=URL.createObjectURL(blob);
+    let a=document.createElement("a");
+    a.href=url;
+    a.download=name;
+    a.click();
+  }
+}
+
+// 📊 progress
+function progress(v){
+  document.getElementById("bar").style.width=v+"%";
+}
+
+// 🗂️ history
+function addHistory(name,blob){
+  let url=URL.createObjectURL(blob);
+
+  let div=document.createElement("div");
+  div.innerHTML=`
+    <div>
+      <strong>${name}</strong>
+      <audio controls src="${url}"></audio>
+    </div>
+  `;
+
+  history.appendChild(div);
+}
+
+// 🧹 limpar histórico
+function clearHistory(){
+  history.innerHTML="";
+}
+</script>
+
+</body>
+</html>
